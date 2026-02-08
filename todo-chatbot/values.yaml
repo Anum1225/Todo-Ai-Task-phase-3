@@ -1,0 +1,218 @@
+# Default values for todo-chatbot helm chart
+# Local Minikube deployment configuration
+
+# =============================================================================
+# FRONTEND CONFIGURATION (Next.js)
+# =============================================================================
+frontend:
+  enabled: true
+  replicaCount: 1
+
+  image:
+    repository: evolutodo-frontend
+    pullPolicy: Never  # Use local images in minikube
+    tag: "latest"
+
+  service:
+    type: NodePort
+    port: 3000
+    targetPort: 3000
+    nodePort: 30080  # Access via minikube IP:30080
+
+  # Container port
+  containerPort: 3000
+
+  # Environment variables
+  env:
+    - name: NODE_ENV
+      value: "production"
+    - name: NEXT_PUBLIC_API_URL
+      value: "http://todo-chatbot-backend:8000"
+
+  # Resource limits for local development
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+
+  # Health checks
+  livenessProbe:
+    httpGet:
+      path: /
+      port: 3000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 3000
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+# =============================================================================
+# BACKEND CONFIGURATION (FastAPI)
+# =============================================================================
+backend:
+  enabled: true
+  replicaCount: 1
+
+  image:
+    repository: evolutodo-backend
+    pullPolicy: Never  # Use local images in minikube
+    tag: "latest"
+
+  service:
+    type: NodePort
+    port: 8000
+    targetPort: 8000
+    nodePort: 30081  # Access via minikube IP:30081
+
+  # Container port
+  containerPort: 8000
+
+  # Environment variables - configure these for your setup
+  env:
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: todo-chatbot-secrets
+          key: database-url
+          optional: true
+    - name: BETTER_AUTH_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: todo-chatbot-secrets
+          key: better-auth-secret
+          optional: true
+    - name: JWT_ALGORITHM
+      value: "HS256"
+    - name: OPENAI_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: todo-chatbot-secrets
+          key: openai-api-key
+          optional: true
+    - name: MCP_SERVER_URL
+      value: "http://todo-chatbot-backend:8000/api/mcp/mcp"
+    - name: AGENT_MODEL
+      value: "gpt-4o"
+    - name: AGENT_TEMPERATURE
+      value: "0.7"
+    - name: AGENT_MAX_TOKENS
+      value: "1000"
+    - name: MAX_CONVERSATION_HISTORY
+      value: "50"
+    - name: ALLOW_ALL_ORIGINS
+      value: "true"
+    - name: ALLOWED_ORIGINS
+      value: "http://localhost:3000,http://todo-chatbot-frontend:3000"
+
+  # Resource limits for local development
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+
+  # Health checks
+  livenessProbe:
+    httpGet:
+      path: /
+      port: 8000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 8000
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+# =============================================================================
+# SHARED CONFIGURATION
+# =============================================================================
+
+# Image pull secrets (not needed for local images)
+imagePullSecrets: []
+
+# Name overrides
+nameOverride: ""
+fullnameOverride: ""
+
+# Service account configuration
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+# Pod annotations and labels
+podAnnotations: {}
+podLabels: {}
+
+# Security contexts
+podSecurityContext: {}
+securityContext: {}
+
+# =============================================================================
+# INGRESS CONFIGURATION (Optional - for single entry point)
+# =============================================================================
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: todo.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+        - path: /api
+          pathType: Prefix
+          service: backend
+  tls: []
+
+# =============================================================================
+# SECRETS CONFIGURATION
+# =============================================================================
+# Create a secret with your environment variables
+# Run: kubectl create secret generic todo-chatbot-secrets \
+#   --from-literal=database-url='your-database-url' \
+#   --from-literal=better-auth-secret='your-secret' \
+#   --from-literal=gemini-api-key='your-api-key'
+
+secrets:
+  create: false  # Set to true to create secrets from values below
+  databaseUrl: ""
+  betterAuthSecret: ""
+  geminiApiKey: ""
+
+# =============================================================================
+# AUTOSCALING (Disabled for local development)
+# =============================================================================
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+# Node selection
+nodeSelector: {}
+tolerations: []
+affinity: {}

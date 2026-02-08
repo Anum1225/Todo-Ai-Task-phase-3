@@ -1,0 +1,99 @@
+================================================================================
+                    TODO CHATBOT - Deployment Complete!
+================================================================================
+
+Congratulations! Your Todo Chatbot application has been deployed to Kubernetes.
+
+--------------------------------------------------------------------------------
+                              ACCESS INFORMATION
+--------------------------------------------------------------------------------
+
+{{- if .Values.frontend.enabled }}
+
+FRONTEND (Next.js):
+  {{- if eq .Values.frontend.service.type "NodePort" }}
+  - NodePort: {{ .Values.frontend.service.nodePort }}
+  - Access URL: http://$(minikube ip):{{ .Values.frontend.service.nodePort }}
+
+  Quick Access (run this command):
+    minikube service {{ include "todo-chatbot.fullname" . }}-frontend --url
+  {{- else if eq .Values.frontend.service.type "LoadBalancer" }}
+  - Port: {{ .Values.frontend.service.port }}
+  - Get external IP: kubectl get svc {{ include "todo-chatbot.fullname" . }}-frontend
+  {{- else }}
+  - ClusterIP Service on port {{ .Values.frontend.service.port }}
+  - Port forward: kubectl port-forward svc/{{ include "todo-chatbot.fullname" . }}-frontend 3000:{{ .Values.frontend.service.port }}
+  {{- end }}
+{{- end }}
+
+{{- if .Values.backend.enabled }}
+
+BACKEND (FastAPI):
+  {{- if eq .Values.backend.service.type "NodePort" }}
+  - NodePort: {{ .Values.backend.service.nodePort }}
+  - Access URL: http://$(minikube ip):{{ .Values.backend.service.nodePort }}
+
+  Quick Access (run this command):
+    minikube service {{ include "todo-chatbot.fullname" . }}-backend --url
+  {{- else if eq .Values.backend.service.type "LoadBalancer" }}
+  - Port: {{ .Values.backend.service.port }}
+  - Get external IP: kubectl get svc {{ include "todo-chatbot.fullname" . }}-backend
+  {{- else }}
+  - ClusterIP Service on port {{ .Values.backend.service.port }}
+  - Port forward: kubectl port-forward svc/{{ include "todo-chatbot.fullname" . }}-backend 8000:{{ .Values.backend.service.port }}
+  {{- end }}
+
+  API Documentation: http://$(minikube ip):{{ .Values.backend.service.nodePort }}/docs
+{{- end }}
+
+--------------------------------------------------------------------------------
+                              USEFUL COMMANDS
+--------------------------------------------------------------------------------
+
+# Check pod status
+kubectl get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+# Check services
+kubectl get svc -l app.kubernetes.io/instance={{ .Release.Name }}
+
+# View frontend logs
+kubectl logs -l app.kubernetes.io/component=frontend -f
+
+# View backend logs
+kubectl logs -l app.kubernetes.io/component=backend -f
+
+# Get minikube IP
+minikube ip
+
+# Open frontend in browser (minikube)
+minikube service {{ include "todo-chatbot.fullname" . }}-frontend
+
+# Open backend API docs in browser (minikube)
+minikube service {{ include "todo-chatbot.fullname" . }}-backend
+
+--------------------------------------------------------------------------------
+                              SECRETS SETUP
+--------------------------------------------------------------------------------
+
+If you haven't created the secrets yet, run:
+
+  kubectl create secret generic todo-chatbot-secrets \
+    --from-literal=database-url='postgresql://user:pass@host:5432/db' \
+    --from-literal=better-auth-secret='your-auth-secret' \
+    --from-literal=gemini-api-key='your-gemini-api-key'
+
+--------------------------------------------------------------------------------
+                              TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+# If pods are not starting, check events:
+kubectl describe pod -l app.kubernetes.io/instance={{ .Release.Name }}
+
+# If images are not found, load them into minikube:
+minikube image load evolutodo-frontend:latest
+minikube image load evolutodo-backend:latest
+
+# Check if images are available in minikube:
+minikube image ls | findstr evolutodo
+
+================================================================================

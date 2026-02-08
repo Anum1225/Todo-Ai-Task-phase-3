@@ -1,0 +1,23 @@
+apiVersion: v2
+name: todo-chatbot
+description: Helm chart for Todo Chatbot Application - Full-stack deployment with Frontend and Backend
+
+type: application
+
+# Chart version - increment on changes
+version: 0.2.0
+
+# Application version
+appVersion: "1.0.0"
+
+# Keywords for searching
+keywords:
+  - todo
+  - chatbot
+  - fastapi
+  - nextjs
+  - fullstack
+
+# Maintainers
+maintainers:
+  - name: Evolution of Todo Team
